@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ardoise",
+    "name": "Ardoise",
     "slug": "ardoise",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,15 +12,20 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EADDFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "app.ardoise.client",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -28,15 +33,52 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#EADDFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 76,
+          "dark": {
+            "backgroundColor": "#1D1B20"
+          }
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-localization",
+      "expo-background-task",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ardoise utilise la caméra pour scanner le QR code de connexion PRONOTE.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ardoise utilise ta position pour trouver les établissements proches."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6750A4"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class androidx.work.** { *; }\n-keep class androidx.room.** { *; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
+          }
+        }
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "updateRepo": "Biskwuit/ardoise"
     }
   }
 }

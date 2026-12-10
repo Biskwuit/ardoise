@@ -16,7 +16,7 @@ function useNotificationRouting() {
   }, [response]);
 }
 
-/** Quiet friends sync when the app opens, so ranking, shared lunches and timetables are fresh in the tabs. */
+/** Quiet friends sync when the app opens, so ranking and timetables are fresh in the tabs. */
 function useFriendsSync() {
   const accountId = useAccounts((s) => s.activeId);
   useEffect(() => {

@@ -12,7 +12,6 @@ import { Icon, IconButton, Screen } from '@/components/m3';
 import { useNow } from '@/hooks/useNow';
 import { FriendRequestsBanner } from '@/components/Friends';
 import { useI18n } from '@/i18n';
-import { sharedLunchOn, useFriendsAccount } from '@/lib/friends';
 import { markSeen } from '@/lib/background';
 import { addDays, DAY, fmt, fmtTime, sameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { scheduleSummary } from '@/lib/notifications';
@@ -144,8 +143,6 @@ export default function Home() {
     return [...m.entries()].sort((a, b) => a[0] - b[0]);
   }, [hw.data, today]);
 
-  const fa = useFriendsAccount(account?.id);
-  const lunchWith = fa.enabled ? sharedLunchOn(fa, day.date) : undefined;
   const holiday = info.data?.holidays.find((h) => h.end >= now);
   const lunch = menus.data?.find((m) => sameDay(m.date, today))?.lunch;
   const wallets = links.data?.wallets ?? [];
@@ -192,7 +189,7 @@ export default function Home() {
               <View key={l.id}>
                 {prev && l.start - prev.end > 30 * 60000 ? (
                   <View style={{ marginHorizontal: 12, marginVertical: 2 }}>
-                    <TimeSeparator from={prev.end} to={l.start} friends={lunchWith?.s !== undefined && lunchWith.s < l.start && lunchWith.e > prev.end ? lunchWith.names : undefined} />
+                    <TimeSeparator from={prev.end} to={l.start} />
                   </View>
                 ) : null}
                 <DayLessonRow l={l} past={l.end <= now} />

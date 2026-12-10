@@ -10,8 +10,9 @@ import type { LessonItem } from '@/pronote/types';
 import { useTheme } from '@/theme';
 import { withAlpha } from '@/theme/colors';
 
-export function openLesson(l: LessonItem) {
-  router.push({ pathname: '/lesson', params: { data: JSON.stringify(l) } });
+/** `friend`: name of the friend whose class this is (their timetable is shown read-only). */
+export function openLesson(l: LessonItem, friend?: string) {
+  router.push({ pathname: '/lesson', params: { data: JSON.stringify(l), ...(friend ? { friend } : {}) } });
 }
 
 export function LessonTags({ l }: { l: LessonItem }) {
@@ -58,7 +59,7 @@ function StatusPill({ l, color }: { l: LessonItem; color: string }) {
 }
 
 /** Timetable card: time column, then a white card with a 4px subject color strip. */
-export function LessonCard({ l, past = false, readOnly = false }: { l: LessonItem; compact?: boolean; past?: boolean; readOnly?: boolean }) {
+export function LessonCard({ l, past = false, friend }: { l: LessonItem; compact?: boolean; past?: boolean; friend?: string }) {
   const { locale, t } = useI18n();
   const { c, dark } = useTheme();
   const s = useSubjectColors(l.subject?.name ?? l.title, l.color);
@@ -74,8 +75,7 @@ export function LessonCard({ l, past = false, readOnly = false }: { l: LessonIte
         </NText>
       </View>
       <Pressable
-        disabled={readOnly}
-        onPress={() => openLesson(l)}
+        onPress={() => openLesson(l, friend)}
         android_ripple={{ color: withAlpha(c.onSurface, 0.1), foreground: true }}
         style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: dark ? '#111111' : '#FFFFFF', elevation: 1, opacity: l.canceled || l.exempted ? 0.5 : 1 }}>
         <View style={{ flex: 1, flexDirection: 'row', backgroundColor: withAlpha(color, 0.07) }}>
@@ -146,7 +146,7 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
 }
 
 /** "Pause méridienne · 1 h 30" separator between two classes. */
-export function TimeSeparator({ from, to, inset = 0, friends }: { from: number; to: number; inset?: number; friends?: string[] }) {
+export function TimeSeparator({ from, to, inset = 0 }: { from: number; to: number; inset?: number }) {
   const { t } = useI18n();
   const { c } = useTheme();
   const lunch = new Date(from).getHours() < 13 && new Date(to).getHours() >= 12;
@@ -157,11 +157,6 @@ export function TimeSeparator({ from, to, inset = 0, friends }: { from: number; 
         <NText heading="b" style={{ fontSize: 15, flexShrink: 0 }}>
           {lunch ? t('tt.lunch') : t('tt.free')}
         </NText>
-        {friends?.length ? (
-          <NText heading="b" color="#2A937A" style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>
-            · 🍽️ {friends.join(', ')}
-          </NText>
-        ) : null}
       </View>
       <NText heading="p" style={{ fontSize: 15, fontFamily: 'Fixel-Medium' }}>
         {duration(to - from)}

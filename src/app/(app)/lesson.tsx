@@ -46,24 +46,25 @@ function Live({ l, now }: { l: LessonItem; now: number }) {
 }
 
 export default function LessonScreen() {
-  const { data } = useLocalSearchParams<{ data: string }>();
+  const { data, friend } = useLocalSearchParams<{ data: string; friend?: string }>();
   const l = JSON.parse(data) as LessonItem;
   const { t, locale } = useI18n();
   const { c } = useTheme();
   const now = useNow(30_000);
   const s = useSubjectColors(l.subject?.name ?? l.title, l.color);
-  const res = useResource(l.resourceId);
+  const res = useResource(friend ? undefined : l.resourceId);
   const day = startOfDay(l.start);
   const hw = useHomework(day, addDays(day, 1));
   const subjectName = l.subject ? s.name : l.title;
   const dayLabel = fmtDay(locale, l.start);
   const rel = sameDay(l.start, now) ? t('common.today') : sameDay(l.start, addDays(startOfDay(now), 1)) ? t('common.tomorrow') : sameDay(l.start, addDays(startOfDay(now), -1)) ? t('common.yesterday') : null;
-  const homework = (hw.data ?? []).filter((h) => l.subject && h.subject.name === l.subject.name && sameDay(h.deadline, l.start));
+  // a friend's class: my homework and lesson contents don't apply
+  const homework = friend ? [] : (hw.data ?? []).filter((h) => l.subject && h.subject.name === l.subject.name && sameDay(h.deadline, l.start));
   const bg = l.canceled ? c.surfaceContainerHighest : s.main;
   const fg = l.canceled ? c.onSurface : '#FFFFFF';
 
   return (
-    <Screen title={subjectName} subtitle={dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1)} back>
+    <Screen title={subjectName} subtitle={(friend ? `${t('friends.classOf', { name: friend })} · ` : '') + dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1)} back>
       {/* Hero: the day being viewed stays on top so you always know which day this class is on */}
       <View style={{ marginHorizontal: 16, marginBottom: 20, borderRadius: 16, overflow: 'hidden', backgroundColor: bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#00000020' }}>
@@ -122,7 +123,7 @@ export default function LessonScreen() {
         </View>
       ) : null}
 
-      {l.resourceId ? (
+      {l.resourceId && !friend ? (
         <NList header={t('tt.lessonContent')}>
           {res.isLoading ? (
             <NItem>

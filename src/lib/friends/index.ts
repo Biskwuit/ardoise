@@ -1,27 +1,24 @@
 /**
- * App side of the friends feature: identity storage, sync with friends, ranking and shared lunches.
+ * App side of the friends feature: identity storage, sync with friends, ranking and shared timetables.
  * Protocol and privacy model: see ./protocol.ts.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { tStatic } from '@/i18n';
 import * as api from '@/pronote/api';
 import { withSession } from '@/pronote/session';
 import type { LessonItem } from '@/pronote/types';
 import { useAccounts } from '@/store/accounts';
-import { useSettings } from '@/store/settings';
-import { addDays, fmt, sameDay, startOfDay, startOfWeek } from '../dates';
+import { addDays, startOfDay, startOfWeek } from '../dates';
 import { computeAverages, isNumeric, on20 } from '../grades';
 import { FriendsNet, friendCode, newIdentity, parseCode, type Identity, type Snapshot, type TtLesson } from './protocol';
 
 export { friendCode, parseCode, type Snapshot, type TtLesson } from './protocol';
 
-export type Share = { avg: boolean; best: boolean; lunch: boolean; timetable?: boolean };
+export type Share = { avg: boolean; best: boolean; lunch?: boolean; timetable?: boolean };
 export type Friend = { pk: string; code: string; name: string; addedAt: number };
 export type Request = { pk: string; name: string; at: number };
 export type FriendsAccount = {
@@ -43,7 +40,7 @@ const empty = (): FriendsAccount => ({
   enabled: false,
   name: '',
   emoji: '🦊',
-  share: { avg: true, best: true, lunch: true, timetable: true },
+  share: { avg: true, best: true, timetable: true },
   friends: [],
   snaps: {},
   requests: [],
@@ -77,11 +74,6 @@ export const useFriends = create<State>()(
 /** Whose timetable the Timetable tab shows: null = mine, else a friend's pubkey. */
 export const useTtWho = create<{ pk: string | null; set: (pk: string | null) => void }>((set) => ({ pk: null, set: (pk) => set({ pk }) }));
 
-/** Shared lunch on a given day (from the last sync), if any. */
-export function sharedLunchOn(fa: FriendsAccount, day: number | Date) {
-  return sharedLunches(fa.mine?.lunch, fa).find((l) => sameDay(l.day, day));
-}
-
 export const friendsOf = (accountId?: string | null) => (accountId ? useFriends.getState().byAccount[accountId] : undefined) ?? empty();
 export const useFriendsAccount = (accountId?: string | null) => useFriends((s) => (accountId ? s.byAccount[accountId] : undefined)) ?? EMPTY;
 const EMPTY = empty();
@@ -111,58 +103,6 @@ async function withNet<T>(fn: (net: FriendsNet) => Promise<T>) {
   }
 }
 
-// ---- lunch breaks from the timetable ----
-
-const at = (day: Date, h: number, m = 0) => {
-  const d = new Date(day);
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
-};
-
-/** The midday gap of each day (overlapping 11:00–14:00, at least 30 min, classes before and after). */
-export function lunchBreaks(lessons: LessonItem[], from: Date, days: number) {
-  const out: { s: number; e: number }[] = [];
-  for (let i = 0; i < days; i++) {
-    const day = addDays(startOfDay(from), i);
-    const ls = lessons.filter((l) => !l.canceled && sameDay(l.start, day)).sort((a, b) => a.start - b.start);
-    let best: { s: number; e: number } | null = null;
-    for (let j = 1; j < ls.length; j++) {
-      const s = Math.max(ls[j - 1].end, at(day, 11));
-      const e = Math.min(ls[j].start, at(day, 14));
-      const gap = ls[j].start - ls[j - 1].end;
-      if (gap >= 30 * 60000 && e - s >= 20 * 60000 && (!best || e - s > best.e - best.s)) best = { s, e };
-    }
-    if (best) out.push(best);
-  }
-  return out;
-}
-
-export type SharedLunch = { day: number; s: number; e: number; names: string[] };
-
-/** Days where my lunch break overlaps a friend's by at least 15 minutes. */
-export function sharedLunches(mine: { s: number; e: number }[] | undefined, fa: FriendsAccount): SharedLunch[] {
-  const out: SharedLunch[] = [];
-  for (const m of mine ?? []) {
-    const hits = fa.friends
-      .map((f) => ({ f, snap: fa.snaps[f.pk] }))
-      .flatMap(({ f, snap }) =>
-        (snap && !snap.removed ? (snap.lunch ?? []) : [])
-          .filter((x) => sameDay(x.s, m.s))
-          .map((x) => ({ name: snap?.name || f.name, s: Math.max(x.s, m.s), e: Math.min(x.e, m.e) })),
-      )
-      .filter((x) => x.e - x.s >= 15 * 60000);
-    if (hits.length) {
-      out.push({
-        day: startOfDay(m.s).getTime(),
-        s: Math.min(...hits.map((h) => h.s)),
-        e: Math.max(...hits.map((h) => h.e)),
-        names: [...new Set(hits.map((h) => h.name))],
-      });
-    }
-  }
-  return out;
-}
-
 // ---- ranking ----
 
 export type RankRow = { pk: string; me: boolean; name: string; emoji: string; avg?: number; best?: Snapshot['best']; updated?: number; pending: boolean };
@@ -186,6 +126,8 @@ const toTt = (l: LessonItem): TtLesson => ({
   e: l.end,
   n: (l.subject?.name ?? l.title).slice(0, 60),
   ...(l.rooms.length ? { r: l.rooms.join(', ').slice(0, 40) } : {}),
+  ...(l.teachers.length ? { t: l.teachers.slice(0, 4).map((x) => x.slice(0, 40)) } : {}),
+  ...(l.groups.length ? { g: l.groups.slice(0, 4).map((x) => x.slice(0, 40)) } : {}),
   ...(l.canceled ? { c: 1 as const } : {}),
   ...(l.color ? { col: l.color } : {}),
   ...(l.status ? { st: l.status.slice(0, 40) } : {}),
@@ -200,9 +142,9 @@ export const fromTt = (x: TtLesson, i: number): LessonItem => ({
   title: x.n,
   subject: { id: x.n, name: x.n },
   color: x.col,
-  teachers: [],
+  teachers: x.t ?? [],
   rooms: x.r ? [x.r] : [],
-  groups: [],
+  groups: x.g ?? [],
   canceled: !!x.c,
   exempted: false,
   test: false,
@@ -235,13 +177,11 @@ async function buildSnapshot(accountId: string, fa: FriendsAccount): Promise<Sna
         }
       }
     }
-    if (fa.share.lunch || fa.share.timetable) {
-      // this week + next: covers the 8 days of lunch matching and the timetable friends can browse
-      const today = startOfDay(Date.now());
-      const from = startOfWeek(today);
+    if (fa.share.timetable) {
+      // this week + next: the timetable friends can browse
+      const from = startOfWeek(startOfDay(Date.now()));
       const lessons = await api.timetable(s, from, addDays(from, 14)).catch(() => null);
-      if (lessons && fa.share.lunch) snap.lunch = lunchBreaks(lessons, today, 8);
-      if (lessons && fa.share.timetable) snap.tt = lessons.sort((a, b) => a.start - b.start).map(toTt);
+      if (lessons) snap.tt = lessons.sort((a, b) => a.start - b.start).map(toTt);
     }
   });
   return snap;
@@ -325,12 +265,11 @@ export async function removeFriend(accountId: string, pk: string) {
   delete snaps[pk];
   // ignore their old request so they don't come back as "wants to add you"
   useFriends.getState().patch(accountId, { friends: fa.friends.filter((f) => f.pk !== pk), snaps, ignored: [...fa.ignored, pk] });
-  await scheduleLunchNotifications(accountId);
 }
 
 let syncing: Promise<void> | null = null;
 
-/** Publish my snapshot to every friend, fetch theirs and new requests, refresh lunch notifications. */
+/** Publish my snapshot to every friend, fetch theirs and new requests,  */
 export function syncFriends(accountId: string) {
   syncing ??= (async () => {
     try {
@@ -359,7 +298,7 @@ export function syncFriends(accountId: string) {
           lastSync: now,
         });
       });
-      await scheduleLunchNotifications(accountId);
+      await cancelLunchNotifications();
     } finally {
       syncing = null;
     }
@@ -367,36 +306,12 @@ export function syncFriends(accountId: string) {
   return syncing;
 }
 
-// ---- shared lunch notifications (both friends' apps compute the same overlap, so both get one) ----
-
+// Old versions scheduled "lunch together" notifications: clear any that are still pending.
 const LUNCH_PREFIX = 'ardoise-lunch-';
 
 async function cancelLunchNotifications() {
   const all = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
   await Promise.all(all.filter((n) => n.identifier.startsWith(LUNCH_PREFIX)).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
-}
-
-export async function scheduleLunchNotifications(accountId: string) {
-  await cancelLunchNotifications();
-  const fa = friendsOf(accountId);
-  const prefs = useSettings.getState().notifications;
-  if (!fa.enabled || !fa.share.lunch || !prefs.enabled) return;
-  const locale = useSettings.getState().language === 'en' ? 'en-GB' : 'fr-FR';
-  const time = (t: number) => fmt(locale, t, { hour: '2-digit', minute: '2-digit' });
-  for (const l of sharedLunches(fa.mine?.lunch, fa)) {
-    const when = l.s - 20 * 60000;
-    if (when <= Date.now()) continue;
-    const names = l.names.length > 1 ? `${l.names.slice(0, -1).join(', ')} ${tStatic('friends.and')} ${l.names[l.names.length - 1]}` : l.names[0];
-    await Notifications.scheduleNotificationAsync({
-      identifier: `${LUNCH_PREFIX}${new Date(l.day).toISOString().slice(0, 10)}`,
-      content: {
-        title: tStatic('friends.lunchNotifTitle', { names }),
-        body: tStatic('friends.lunchNotifBody', { from: time(l.s), to: time(l.e) }),
-        data: { url: '/friends' },
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(when), ...(Platform.OS === 'android' ? { channelId: 'school' } : {}) },
-    });
-  }
 }
 
 /** Used by the background task. */

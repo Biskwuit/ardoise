@@ -40,7 +40,6 @@ function ShareToggles({ value, onChange }: { value: ShareOpts; onChange: (v: Sha
     <NList header={t('friends.shareTitle')} footer={t('friends.privacy')}>
       {row('avg', 'chart-box', t('friends.shareAvg'), t('friends.shareAvgSub'))}
       {row('best', 'star-outline', t('friends.shareBest'), t('friends.shareBestSub'))}
-      {row('lunch', 'silverware-fork-knife', t('friends.shareLunch'), t('friends.shareLunchSub'))}
       {row('timetable', 'calendar-blank', t('friends.shareTt'), t('friends.shareTtSub'))}
     </NList>
   );
@@ -63,7 +62,7 @@ function Setup({ accountId, defaultName }: { accountId: string; defaultName: str
   const { t } = useI18n();
   const [name, setName] = useState(defaultName);
   const [emoji, setEmoji] = useState('🦊');
-  const [share, setShare] = useState<ShareOpts>({ avg: true, best: true, lunch: true, timetable: true });
+  const [share, setShare] = useState<ShareOpts>({ avg: true, best: true, timetable: true });
   const [busy, setBusy] = useState(false);
   return (
     <View>
@@ -241,7 +240,7 @@ export default function Friends() {
         </NItem>
       </NList>
 
-      {/* Friends list (ranking, lunches and timetables live in the Grades, Home and Timetable tabs) */}
+      {/* Friends list (ranking and timetables live in the Grades, Home and Timetable tabs) */}
       {fa.friends.length ? (
         <NList header={t('friends.myFriends')} footer={t('friends.rankingFooter')}>
           {fa.friends.map((f) => {

@@ -87,7 +87,7 @@ export async function runBackgroundCheck() {
 TaskManager.defineTask(BG_TASK, async () => {
   try {
     await runBackgroundCheck();
-    // friends: publish my snapshot, fetch theirs, refresh shared-lunch notifications
+    // friends: publish my snapshot, fetch theirs
     await syncActiveFriends().catch(() => {});
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {

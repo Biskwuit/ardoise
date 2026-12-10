@@ -7,7 +7,7 @@
  * - Directory: kind 30078 event tagged `t=ardoise-<CODE>`, empty content: maps code -> pubkey.
  * - Request: kind 30078 tagged `p=<friend>`, `t=ardoise-req`, content encrypted {name}.
  * - Data: kind 30078, one per friend, `d` = hash of the pair's shared key (only the two can find it),
- *   content encrypted snapshot (name, average, lunch times…). Replaceable: each sync overwrites it.
+ *   content encrypted snapshot (name, average, timetable…). Replaceable: each sync overwrites it.
  * Pure TS (no React Native imports) so it can be tested in Node.
  */
 import './polyfill';
@@ -23,7 +23,7 @@ const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // no 0/O/1/I
 export type Identity = { sk: string; pk: string };
 
 /** Compact lesson for timetable sharing: start/end (ms), subject name, room, canceled, color, status. */
-export type TtLesson = { s: number; e: number; n: string; r?: string; c?: 1; col?: string; st?: string };
+export type TtLesson = { s: number; e: number; n: string; r?: string; t?: string[]; g?: string[]; c?: 1; col?: string; st?: string };
 
 export type Snapshot = {
   v: 1;
@@ -35,8 +35,6 @@ export type Snapshot = {
   grades?: number;
   /** best recent grade, if shared */
   best?: { subject: string; value: number };
-  /** lunch breaks (ms timestamps) for the coming days, if shared */
-  lunch?: { s: number; e: number }[];
   /** this week and next, if shared */
   tt?: TtLesson[];
   updated: number;

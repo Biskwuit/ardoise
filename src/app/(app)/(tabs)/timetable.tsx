@@ -9,7 +9,7 @@ import { useSubjectColors } from '@/components/Subject';
 import { ButtonGroup, EmptyState, ErrorState, IconButton, LoadingIndicator, MorphPressable, Screen, Text } from '@/components/m3';
 import { WhoPicker } from '@/components/Friends';
 import { useI18n } from '@/i18n';
-import { fromTt, sharedLunchOn, useFriendsAccount, useTtWho } from '@/lib/friends';
+import { fromTt, useFriendsAccount, useTtWho } from '@/lib/friends';
 import { useActiveAccount } from '@/store/accounts';
 import { addDays, fmt, fmtDay, fmtShort, fmtTime, fmtWeekday, sameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { useNow } from '@/hooks/useNow';
@@ -21,13 +21,13 @@ import { withAlpha } from '@/theme/colors';
 
 const BLUE = '#0065A8';
 
-function WeekBlock({ l, top, height, width, past, readOnly }: { l: LessonItem; top: number; height: number; width: number; past: boolean; readOnly: boolean }) {
+function WeekBlock({ l, top, height, width, past, friend }: { l: LessonItem; top: number; height: number; width: number; past: boolean; friend?: string }) {
   const base = useSubjectColors(l.subject?.name ?? l.title, l.color);
   const s = past ? { ...base, main: PAST_GREY, container: withAlpha(PAST_GREY, 0.18), onContainer: base.onContainer } : base;
   const { c } = useTheme();
   return (
     <MorphPressable
-      onPress={() => !readOnly && openLesson(l)}
+      onPress={() => openLesson(l, friend)}
       radius={10}
       pressedRadius={4}
       style={{
@@ -52,7 +52,7 @@ function WeekBlock({ l, top, height, width, past, readOnly }: { l: LessonItem; t
   );
 }
 
-function WeekGrid({ week, lessons, now, readOnly = false }: { week: Date; lessons: LessonItem[]; now: number; readOnly?: boolean }) {
+function WeekGrid({ week, lessons, now, friend }: { week: Date; lessons: LessonItem[]; now: number; friend?: string }) {
   const { width } = useWindowDimensions();
   const { locale } = useI18n();
   const { c } = useTheme();
@@ -91,7 +91,7 @@ function WeekGrid({ week, lessons, now, readOnly = false }: { week: Date; lesson
             {lessons
               .filter((l) => sameDay(l.start, d))
               .map((l) => (
-                <WeekBlock key={l.id} l={l} readOnly={readOnly} past={l.end <= now} top={(minutesOf(l.start) - startMin) * pxPerMin} height={(l.end - l.start) / 60000 * pxPerMin} width={colW} />
+                <WeekBlock key={l.id} l={l} friend={friend} past={l.end <= now} top={(minutesOf(l.start) - startMin) * pxPerMin} height={(l.end - l.start) / 60000 * pxPerMin} width={colW} />
               ))}
           </View>
         ))}
@@ -142,7 +142,6 @@ export default function Timetable() {
     () => (viewingFriend ? friendLessons.filter((l) => sameDay(startOfWeek(l.start), week)) : (q.data ?? [])).filter((l) => showCanceled || !l.canceled),
     [viewingFriend, friendLessons, q.data, showCanceled, week],
   );
-  const lunchWith = !viewingFriend && fa.enabled ? sharedLunchOn(fa, day) : undefined;
   const dayLessons = lessons.filter((l) => sameDay(l.start, day));
   const hasSaturday = lessons.some((l) => new Date(l.start).getDay() === 6);
   const days = [0, 1, 2, 3, 4, 5].map((i) => addDays(week, i)).filter((d, i) => i < 5 || hasSaturday);
@@ -244,7 +243,7 @@ export default function Timetable() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : view === 'week' ? (
         <ScrollView horizontal={false}>
-          <WeekGrid week={week} lessons={lessons} now={now} readOnly={viewingFriend} />
+          <WeekGrid week={week} lessons={lessons} now={now} friend={viewingFriend ? friendName : undefined} />
         </ScrollView>
       ) : (
         <Animated.View {...pan.panHandlers} style={{ minHeight: 420, transform: [{ translateX: x }] }}>
@@ -257,8 +256,8 @@ export default function Timetable() {
                 const gap = prev ? Math.round((l.start - prev.end) / 60000) : 0;
                 return (
                   <View key={l.id}>
-                    {gap > 30 ? <TimeSeparator from={prev.end} to={l.start} inset={78} friends={lunchWith && lunchWith.s < l.start && lunchWith.e > prev.end ? lunchWith.names : undefined} /> : null}
-                    <LessonCard l={l} past={l.end <= now} readOnly={viewingFriend} />
+                    {gap > 30 ? <TimeSeparator from={prev.end} to={l.start} inset={78} /> : null}
+                    <LessonCard l={l} past={l.end <= now} friend={viewingFriend ? friendName : undefined} />
                   </View>
                 );
               })}

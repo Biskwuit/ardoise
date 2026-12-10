@@ -15,13 +15,13 @@ import { withSession } from '@/pronote/session';
 import type { LessonItem } from '@/pronote/types';
 import { useAccounts } from '@/store/accounts';
 import { useSettings } from '@/store/settings';
-import { addDays, fmt, sameDay, startOfDay } from '../dates';
+import { addDays, fmt, sameDay, startOfDay, startOfWeek } from '../dates';
 import { computeAverages, isNumeric, on20 } from '../grades';
-import { FriendsNet, friendCode, newIdentity, parseCode, type Identity, type Snapshot } from './protocol';
+import { FriendsNet, friendCode, newIdentity, parseCode, type Identity, type Snapshot, type TtLesson } from './protocol';
 
-export { friendCode, parseCode, type Snapshot } from './protocol';
+export { friendCode, parseCode, type Snapshot, type TtLesson } from './protocol';
 
-export type Share = { avg: boolean; best: boolean; lunch: boolean };
+export type Share = { avg: boolean; best: boolean; lunch: boolean; timetable?: boolean };
 export type Friend = { pk: string; code: string; name: string; addedAt: number };
 export type Request = { pk: string; name: string; at: number };
 export type FriendsAccount = {
@@ -43,7 +43,7 @@ const empty = (): FriendsAccount => ({
   enabled: false,
   name: '',
   emoji: '🦊',
-  share: { avg: true, best: true, lunch: true },
+  share: { avg: true, best: true, lunch: true, timetable: true },
   friends: [],
   snaps: {},
   requests: [],
@@ -173,6 +173,35 @@ export function ranking(fa: FriendsAccount): RankRow[] {
 
 // ---- my snapshot ----
 
+const toTt = (l: LessonItem): TtLesson => ({
+  s: l.start,
+  e: l.end,
+  n: (l.subject?.name ?? l.title).slice(0, 60),
+  ...(l.rooms.length ? { r: l.rooms.join(', ').slice(0, 40) } : {}),
+  ...(l.canceled ? { c: 1 as const } : {}),
+  ...(l.color ? { col: l.color } : {}),
+  ...(l.status ? { st: l.status.slice(0, 40) } : {}),
+});
+
+/** A friend's shared lesson as a LessonItem, so the usual timetable cards can draw it. */
+export const fromTt = (x: TtLesson, i: number): LessonItem => ({
+  id: `f-${x.s}-${i}`,
+  kind: 'lesson',
+  start: x.s,
+  end: x.e,
+  title: x.n,
+  subject: { id: x.n, name: x.n },
+  color: x.col,
+  teachers: [],
+  rooms: x.r ? [x.r] : [],
+  groups: [],
+  canceled: !!x.c,
+  exempted: false,
+  test: false,
+  status: x.st,
+  virtual: [],
+});
+
 async function buildSnapshot(accountId: string, fa: FriendsAccount): Promise<Snapshot> {
   const snap: Snapshot = { v: 1, name: fa.name, emoji: fa.emoji, updated: Date.now() };
   await withSession(accountId, async (s) => {
@@ -198,10 +227,13 @@ async function buildSnapshot(accountId: string, fa: FriendsAccount): Promise<Sna
         }
       }
     }
-    if (fa.share.lunch) {
-      const from = startOfDay(Date.now());
-      const lessons = await api.timetable(s, from, addDays(from, 8)).catch(() => null);
-      if (lessons) snap.lunch = lunchBreaks(lessons, from, 8);
+    if (fa.share.lunch || fa.share.timetable) {
+      // this week + next: covers the 8 days of lunch matching and the timetable friends can browse
+      const today = startOfDay(Date.now());
+      const from = startOfWeek(today);
+      const lessons = await api.timetable(s, from, addDays(from, 14)).catch(() => null);
+      if (lessons && fa.share.lunch) snap.lunch = lunchBreaks(lessons, today, 8);
+      if (lessons && fa.share.timetable) snap.tt = lessons.sort((a, b) => a.start - b.start).map(toTt);
     }
   });
   return snap;

@@ -22,6 +22,9 @@ const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // no 0/O/1/I
 
 export type Identity = { sk: string; pk: string };
 
+/** Compact lesson for timetable sharing: start/end (ms), subject name, room, canceled, color, status. */
+export type TtLesson = { s: number; e: number; n: string; r?: string; c?: 1; col?: string; st?: string };
+
 export type Snapshot = {
   v: 1;
   name: string;
@@ -34,6 +37,8 @@ export type Snapshot = {
   best?: { subject: string; value: number };
   /** lunch breaks (ms timestamps) for the coming days, if shared */
   lunch?: { s: number; e: number }[];
+  /** this week and next, if shared */
+  tt?: TtLesson[];
   updated: number;
   removed?: boolean;
 };

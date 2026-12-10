@@ -58,7 +58,7 @@ function StatusPill({ l, color }: { l: LessonItem; color: string }) {
 }
 
 /** Timetable card: time column, then a white card with a 4px subject color strip. */
-export function LessonCard({ l, past = false }: { l: LessonItem; compact?: boolean; past?: boolean }) {
+export function LessonCard({ l, past = false, readOnly = false }: { l: LessonItem; compact?: boolean; past?: boolean; readOnly?: boolean }) {
   const { locale, t } = useI18n();
   const { c, dark } = useTheme();
   const s = useSubjectColors(l.subject?.name ?? l.title, l.color);
@@ -74,6 +74,7 @@ export function LessonCard({ l, past = false }: { l: LessonItem; compact?: boole
         </NText>
       </View>
       <Pressable
+        disabled={readOnly}
         onPress={() => openLesson(l)}
         android_ripple={{ color: withAlpha(c.onSurface, 0.1), foreground: true }}
         style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: dark ? '#111111' : '#FFFFFF', elevation: 1, opacity: l.canceled || l.exempted ? 0.5 : 1 }}>

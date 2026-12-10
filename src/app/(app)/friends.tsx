@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Share, View } from 'react-native';
 
@@ -33,7 +34,7 @@ const EMOJIS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦉', '🐧', '🐝', 
 function ShareToggles({ value, onChange }: { value: ShareOpts; onChange: (v: ShareOpts) => void }) {
   const { t } = useI18n();
   const row = (k: keyof ShareOpts, icon: IconName, label: string, sub: string) => (
-    <NItem key={k} leading={<Icon name={icon} size={22} />} trailing={<Switch value={value[k]} onValueChange={(v) => onChange({ ...value, [k]: v })} />}>
+    <NItem key={k} leading={<Icon name={icon} size={22} />} trailing={<Switch value={!!value[k]} onValueChange={(v) => onChange({ ...value, [k]: v })} />}>
       <NText heading="h4">{label}</NText>
       <NText heading="p2" style={{ fontSize: 14 }}>
         {sub}
@@ -45,6 +46,7 @@ function ShareToggles({ value, onChange }: { value: ShareOpts; onChange: (v: Sha
       {row('avg', 'chart-box', t('friends.shareAvg'), t('friends.shareAvgSub'))}
       {row('best', 'star-outline', t('friends.shareBest'), t('friends.shareBestSub'))}
       {row('lunch', 'silverware-fork-knife', t('friends.shareLunch'), t('friends.shareLunchSub'))}
+      {row('timetable', 'calendar-blank', t('friends.shareTt'), t('friends.shareTtSub'))}
     </NList>
   );
 }
@@ -66,7 +68,7 @@ function Setup({ accountId, defaultName }: { accountId: string; defaultName: str
   const { t } = useI18n();
   const [name, setName] = useState(defaultName);
   const [emoji, setEmoji] = useState('🦊');
-  const [share, setShare] = useState<ShareOpts>({ avg: true, best: true, lunch: true });
+  const [share, setShare] = useState<ShareOpts>({ avg: true, best: true, lunch: true, timetable: true });
   const [busy, setBusy] = useState(false);
   return (
     <View>
@@ -256,6 +258,11 @@ export default function Friends() {
             <NItem
               key={r.pk + r.name}
               onPress={
+                r.me
+                  ? undefined
+                  : () => router.push({ pathname: '/friend-timetable', params: { pk: r.pk } })
+              }
+              onLongPress={
                 r.me
                   ? undefined
                   : () =>

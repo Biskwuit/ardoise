@@ -10,8 +10,7 @@ import { useSubjectColors } from '@/components/Subject';
 import { ListHeader, NItem, NList, NText } from '@/components/ui/List';
 import { EmptyState, Icon, IconButton, Screen } from '@/components/m3';
 import { useI18n } from '@/i18n';
-import { useActiveAccount } from '@/store/accounts';
-import { ranking, useFriendsAccount } from '@/lib/friends';
+import { FriendsBoard } from '@/components/Friends';
 import { fmt } from '@/lib/dates';
 import { averageHistory, computeAverages, formatNum, isNumeric, on20 } from '@/lib/grades';
 import { TabLocation } from '@/pronote/api';
@@ -183,27 +182,6 @@ function AvgRow({ icon, title, sub, value }: { icon: 'account-outline' | 'accoun
   );
 }
 
-/** "2e sur 5 amis" chip linking to the friends ranking (only once friends are set up). */
-function FriendsRank() {
-  const { t } = useI18n();
-  const account = useActiveAccount();
-  const fa = useFriendsAccount(account?.id);
-  if (!fa.enabled) return null;
-  const ranked = ranking(fa).filter((r) => r.avg !== undefined);
-  const me = ranked.findIndex((r) => r.me);
-  if (ranked.length < 2 || me < 0) return null;
-  const first = me === 0;
-  return (
-    <Pressable
-      onPress={() => router.push('/friends')}
-      style={{ alignSelf: 'flex-start', marginHorizontal: 16, marginTop: -8, marginBottom: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100, backgroundColor: first ? '#E0A10033' : '#80808022' }}>
-      <NText heading="b" color={first ? '#B07E00' : undefined} style={{ fontSize: 14 }}>
-        {first ? t('friends.rankChipFirst', { n: ranked.length }) : t('friends.rankChip', { rank: me + 1, n: ranked.length })}
-      </NText>
-    </Pressable>
-  );
-}
-
 export default function Grades() {
   const { t } = useI18n();
   const [period, setPeriod] = useState<string>();
@@ -218,7 +196,6 @@ export default function Grades() {
       stale={isStale(q)}
       actions={
         <>
-          <IconButton icon="trophy-outline" accessibilityLabel={t('friends.title')} onPress={() => router.push('/friends')} />
           <IconButton icon="shimmer" accessibilityLabel={t('ai.gradesHelp')} onPress={() => router.push({ pathname: '/assistant', params: { prompt: t('ai.s.gradesPrompt') } })} />
           <IconButton icon="calculator-variant-outline" accessibilityLabel={t('grades.simulator')} onPress={() => router.push({ pathname: '/simulator', params: { period: period ?? '' } })} />
         </>
@@ -239,7 +216,7 @@ export default function Grades() {
           return (
             <View>
               <AverageCard data={data} avg={avg} cls={cls} />
-              <FriendsRank />
+              <FriendsBoard />
 
               {latest.length ? (
                 <View style={{ marginTop: 20 }}>

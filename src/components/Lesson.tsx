@@ -146,17 +146,22 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
 }
 
 /** "Pause méridienne · 1 h 30" separator between two classes. */
-export function TimeSeparator({ from, to, inset = 0 }: { from: number; to: number; inset?: number }) {
+export function TimeSeparator({ from, to, inset = 0, friends }: { from: number; to: number; inset?: number; friends?: string[] }) {
   const { t } = useI18n();
   const { c } = useTheme();
   const lunch = new Date(from).getHours() < 13 && new Date(to).getHours() >= 12;
   return (
     <View style={{ marginLeft: inset, marginRight: inset ? 8 : 12, marginBottom: 8, marginTop: inset ? 0 : 4, height: 36, borderRadius: 10, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, backgroundColor: withAlpha(c.onSurface, 0.05) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon name={lunch ? 'silverware-fork-knife' : 'white-balance-sunny'} size={18} color={c.onSurface} />
-        <NText heading="b" style={{ fontSize: 15 }}>
+        <NText heading="b" style={{ fontSize: 15, flexShrink: 0 }}>
           {lunch ? t('tt.lunch') : t('tt.free')}
         </NText>
+        {friends?.length ? (
+          <NText heading="b" color="#2A937A" style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>
+            · 🍽️ {friends.join(', ')}
+          </NText>
+        ) : null}
       </View>
       <NText heading="p" style={{ fontSize: 15, fontFamily: 'Fixel-Medium' }}>
         {duration(to - from)}

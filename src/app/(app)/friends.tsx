@@ -1,12 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Share, View } from 'react-native';
 
 import { NItem, NList, NText } from '@/components/ui/List';
 import { Button, Icon, IconButton, type IconName, Screen, snack, Switch, TextField } from '@/components/m3';
 import { useI18n } from '@/i18n';
-import { fmt, fmtDay } from '@/lib/dates';
+import { fmt } from '@/lib/dates';
 import {
   acceptRequest,
   addFriend,
@@ -14,21 +13,17 @@ import {
   enableFriends,
   FriendError,
   ignoreRequest,
-  ranking,
   removeFriend,
-  sharedLunches,
   syncFriends,
   updateProfile,
   useFriendsAccount,
   type Share as ShareOpts,
 } from '@/lib/friends';
 import { friendCode } from '@/lib/friends/protocol';
-import { formatNum } from '@/lib/grades';
 import { useActiveAccount } from '@/store/accounts';
 import { useTheme } from '@/theme';
 import { withAlpha } from '@/theme/colors';
 
-const GOLD = '#E0A100';
 const EMOJIS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦉', '🐧', '🐝', '🦄', '🐢', '🐬', '🐺'];
 
 function ShareToggles({ value, onChange }: { value: ShareOpts; onChange: (v: ShareOpts) => void }) {
@@ -150,9 +145,6 @@ export default function Friends() {
     );
   }
 
-  const rows = ranking(fa);
-  const ranked = rows.filter((r) => r.avg !== undefined);
-  const lunches = sharedLunches(fa.mine?.lunch, fa);
   const time = (x: number) => fmt(locale, x, { hour: '2-digit', minute: '2-digit' });
 
   const add = async () => {
@@ -249,79 +241,29 @@ export default function Friends() {
         </NItem>
       </NList>
 
-      {/* Ranking */}
-      <NList header={t('friends.ranking')} footer={rows.length > 1 ? t('friends.rankingFooter') : t('friends.rankingEmpty')}>
-        {rows.map((r) => {
-          const rank = r.avg !== undefined ? ranked.indexOf(r) + 1 : null;
-          const king = rank === 1 && ranked.length > 1;
-          return (
-            <NItem
-              key={r.pk + r.name}
-              onPress={
-                r.me
-                  ? undefined
-                  : () => router.push({ pathname: '/friend-timetable', params: { pk: r.pk } })
-              }
-              onLongPress={
-                r.me
-                  ? undefined
-                  : () =>
-                      Alert.alert(r.name, t('friends.removeConfirm'), [
-                        { text: t('common.cancel'), style: 'cancel' },
-                        { text: t('friends.remove'), style: 'destructive', onPress: () => removeFriend(accountId, r.pk).catch(() => snack(t('friends.networkError'))) },
-                      ])
-              }
-              leading={
-                <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: king ? withAlpha(GOLD, 0.2) : c.surfaceContainerHighest }}>
-                  <NText style={{ fontSize: 22, lineHeight: 28 }}>{r.emoji}</NText>
-                  {king ? <NText style={{ position: 'absolute', top: -12, fontSize: 18, lineHeight: 22 }}>👑</NText> : null}
-                </View>
-              }
-              trailing={
-                r.avg !== undefined ? (
-                  <NText style={{ fontFamily: 'Fixel-SemiBold', fontSize: 20 }} color={king ? GOLD : undefined}>
-                    {formatNum(r.avg, locale)}
-                  </NText>
-                ) : null
-              }>
-              <NText heading="h4" numberOfLines={1}>
-                {rank ? `${rank}. ` : ''}
-                {r.name}
-                {r.me ? ` (${t('friends.you')})` : ''}
-              </NText>
-              <NText heading="p2" style={{ fontSize: 14 }} numberOfLines={1}>
-                {r.pending
-                  ? t('friends.pending')
-                  : r.avg === undefined
-                    ? t('friends.hidden')
-                    : r.best
-                      ? t('friends.bestLine', { value: formatNum(r.best.value, locale), subject: r.best.subject })
-                      : ''}
-              </NText>
-            </NItem>
-          );
-        })}
-      </NList>
-
-      {/* Shared lunches */}
-      {fa.share.lunch ? (
-        <NList header={t('friends.lunchTitle')} footer={t('friends.lunchFooter')}>
-          {lunches.length ? (
-            lunches.map((l) => (
-              <NItem key={l.day} leading={<Icon name="silverware-fork-knife" size={22} />}>
-                <NText heading="h4" style={{ textTransform: 'capitalize' }}>
-                  {fmtDay(locale, l.day)}
-                </NText>
+      {/* Friends list (ranking, lunches and timetables live in the Grades, Home and Timetable tabs) */}
+      {fa.friends.length ? (
+        <NList header={t('friends.myFriends')} footer={t('friends.rankingFooter')}>
+          {fa.friends.map((f) => {
+            const snap = fa.snaps[f.pk];
+            const live = snap && !snap.removed ? snap : undefined;
+            return (
+              <NItem
+                key={f.pk}
+                leading={<NText style={{ fontSize: 22, lineHeight: 28 }}>{live?.emoji ?? '👤'}</NText>}
+                onPress={() =>
+                  Alert.alert(live?.name || f.name, t('friends.removeConfirm'), [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    { text: t('friends.remove'), style: 'destructive', onPress: () => removeFriend(accountId, f.pk).catch(() => snack(t('friends.networkError'))) },
+                  ])
+                }>
+                <NText heading="h4">{live?.name || f.name}</NText>
                 <NText heading="p2" style={{ fontSize: 14 }}>
-                  {time(l.s)} – {time(l.e)} · {l.names.join(', ')}
+                  {live ? f.code : t('friends.pending')}
                 </NText>
               </NItem>
-            ))
-          ) : (
-            <NItem>
-              <NText heading="p2">{t('friends.noLunch')}</NText>
-            </NItem>
-          )}
+            );
+          })}
         </NList>
       ) : null}
 

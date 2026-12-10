@@ -74,6 +74,14 @@ export const useFriends = create<State>()(
   ),
 );
 
+/** Whose timetable the Timetable tab shows: null = mine, else a friend's pubkey. */
+export const useTtWho = create<{ pk: string | null; set: (pk: string | null) => void }>((set) => ({ pk: null, set: (pk) => set({ pk }) }));
+
+/** Shared lunch on a given day (from the last sync), if any. */
+export function sharedLunchOn(fa: FriendsAccount, day: number | Date) {
+  return sharedLunches(fa.mine?.lunch, fa).find((l) => sameDay(l.day, day));
+}
+
 export const friendsOf = (accountId?: string | null) => (accountId ? useFriends.getState().byAccount[accountId] : undefined) ?? empty();
 export const useFriendsAccount = (accountId?: string | null) => useFriends((s) => (accountId ? s.byAccount[accountId] : undefined)) ?? EMPTY;
 const EMPTY = empty();

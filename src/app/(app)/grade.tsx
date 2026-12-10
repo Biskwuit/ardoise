@@ -10,7 +10,7 @@ import { NItem, NList, NText } from '@/components/ui/List';
 import { Icon, Screen } from '@/components/m3';
 import { useI18n } from '@/i18n';
 import { fmt } from '@/lib/dates';
-import { computeAverages, formatNum, isNumeric, on20 } from '@/lib/grades';
+import { computeAverages, entriesFor, formatNum, isNumeric, on20, overallAverage, subjectAverage } from '@/lib/grades';
 import { useGrades } from '@/pronote/queries';
 import type { GradeItem, GradeVal } from '@/pronote/types';
 import { useTheme } from '@/theme';
@@ -48,22 +48,27 @@ export default function GradeScreen() {
   const max = scale(g.max);
   const min = scale(g.min);
 
-  // What this grade changed: averages with it vs. without it (current period data).
+  // What this grade changed: averages recomputed from the grades with it vs. without it.
+  // Both sides are computed the same way (PRONOTE's official averages already include the grade,
+  // so mixing them in would hide the change). "Now" shows the official values when PRONOTE gives them.
   const impact = useMemo(() => {
     const d = all.data;
     if (!d || !d.grades.some((x) => x.id === g.id)) return null;
-    const withIt = computeAverages(d.grades, d.subjects);
-    const without = computeAverages(
-      d.grades.filter((x) => x.id !== g.id),
-      d.subjects,
-    );
+    const avgs = (grades: GradeItem[]) => {
+      const bySubject = new Map([...entriesFor(grades)].map(([id, e]) => [id, subjectAverage(e)] as const));
+      return { bySubject, overall: overallAverage([...bySubject.values()]) };
+    };
+    const withIt = avgs(d.grades);
+    const without = avgs(d.grades.filter((x) => x.id !== g.id));
     const sw = withIt.bySubject.get(g.subject.id);
     const so = without.bySubject.get(g.subject.id);
+    const official = computeAverages(d.grades, d.subjects);
+    const officialOverall = d.overall && isNumeric(d.overall) ? d.overall.points : undefined;
     return {
-      subject: sw !== undefined && so !== undefined ? sw - so : undefined,
-      subjectAvg: sw,
+      subject: sw !== undefined ? sw - (so ?? sw) : undefined,
+      subjectAvg: official.bySubject.get(g.subject.id) ?? sw,
       overall: withIt.overall !== undefined && without.overall !== undefined ? withIt.overall - without.overall : undefined,
-      overallAvg: withIt.overall,
+      overallAvg: officialOverall ?? official.overall,
     };
   }, [all.data, g]);
 
@@ -131,9 +136,9 @@ export default function GradeScreen() {
 
       {cls !== undefined || max !== undefined || min !== undefined ? (
         <NList header={t('grades.classResults')}>
-          {row('account-group-outline', t('grades.classAvg'), v(cls))}
-          {row('arrow-up', t('grades.highest'), v(max))}
-          {row('arrow-down', t('grades.lowest'), v(min))}
+          {cls !== undefined ? row('account-group-outline', t('grades.classAvg'), v(cls)) : null}
+          {max !== undefined ? row('arrow-up', t('grades.highest'), v(max)) : null}
+          {min !== undefined ? row('arrow-down', t('grades.lowest'), v(min)) : null}
           {mine !== undefined && cls !== undefined ? row('scale-balance', t('grades.vsClass'), <Delta value={mine - cls} />) : null}
           <NItem>
             <View style={{ paddingVertical: 6 }}>

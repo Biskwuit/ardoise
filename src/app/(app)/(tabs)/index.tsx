@@ -10,6 +10,7 @@ import { useSubjectColors } from '@/components/Subject';
 import { NItem, NList, NText, SectionBox, SectionTitle } from '@/components/ui/List';
 import { Icon, IconButton, Screen } from '@/components/m3';
 import { useNow } from '@/hooks/useNow';
+import { HomeBus } from '@/components/Bus';
 import { FriendRequestsBanner } from '@/components/Friends';
 import { useI18n } from '@/i18n';
 import { markSeen } from '@/lib/background';
@@ -171,6 +172,7 @@ export default function Home() {
       }>
       {next ? <NextCourse l={next} now={now} /> : null}
       <FriendRequestsBanner />
+      <HomeBus />
 
 
       <SectionTitle

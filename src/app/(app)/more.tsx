@@ -36,6 +36,7 @@ export default function More() {
 
   const entries: Entry[] = [
     { key: 'friends', label: 'friends.title', icon: 'trophy-outline', href: '/friends' },
+    { key: 'bus', label: 'bus.title', icon: 'bus', href: '/bus' },
     { key: 'assistant', label: 'ai.title', icon: 'shimmer', href: '/assistant' },
     { key: 'notebook', label: 'more.notebook', icon: 'clipboard-text-clock-outline', href: '/notebook', tab: TabLocation.Notebook },
     { key: 'menu', label: 'more.menu', icon: 'silverware-fork-knife', href: '/menu', tab: TabLocation.Menus },

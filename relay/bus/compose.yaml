@@ -1,0 +1,11 @@
+services:
+  ardoise-bus:
+    build: .
+    image: ardoise-bus:latest
+    container_name: ardoise-bus
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8790:8790"
+    read_only: true
+    mem_limit: 128m

@@ -48,11 +48,17 @@ type SettingsState = {
   lastUpdateCheck: number;
   /** show the Cantine (Turboself) tab */
   canteenEnabled: boolean;
+  /** bus relay (on the owner's Pi) and favourite stops */
+  busRelayUrl: string;
+  busToken: string;
+  busStops: BusStop[];
   set: (patch: Partial<Omit<SettingsState, 'set' | 'setSubject' | 'setNotif' | 'setSim'>>) => void;
   setSubject: (key: string, patch: SubjectCustom | null) => void;
   setNotif: (patch: Partial<NotificationPrefs>) => void;
   setSim: (key: string, grades: SimGrade[]) => void;
 };
+
+export type BusStop = { id: string; name: string; town?: string };
 
 export const useSettings = create<SettingsState>()(
   persist(
@@ -80,6 +86,9 @@ export const useSettings = create<SettingsState>()(
       autoUpdateCheck: true,
       lastUpdateCheck: 0,
       canteenEnabled: false,
+      busRelayUrl: 'https://bus.zizicabane.stream',
+      busToken: '',
+      busStops: [],
       set: (patch) => set(patch),
       setSubject: (key, patch) =>
         set((s) => {

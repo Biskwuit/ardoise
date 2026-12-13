@@ -1,4 +1,3 @@
-import * as Location from 'expo-location';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { busErrorText, StopDepartures } from '@/components/Bus';
 import { NItem, NList, NText, SectionBox } from '@/components/ui/List';
 import { Button, Icon, Screen, snack, TextField } from '@/components/m3';
 import { useI18n } from '@/i18n';
+import { locate } from '@/lib/location';
 import { nearbyStops, relayHealth, searchStops, useLiveScreen, type StopResult } from '@/lib/bus';
 import { useSettings } from '@/store/settings';
 import { useTheme } from '@/theme';
@@ -34,10 +34,8 @@ export default function BusScreen() {
   };
   const near = () =>
     run('near', async () => {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) throw new Error('permission');
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      return nearbyStops(pos.coords.latitude, pos.coords.longitude);
+      const pos = await locate({ maxAgeMs: 10 * 60_000 });
+      return nearbyStops(pos.latitude, pos.longitude);
     });
   const add = (s: StopResult) => {
     if (stops.some((x) => x.id === s.id)) return snack(t('bus.already'));

@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { NItem, NText, SectionBox, SectionTitle } from '@/components/ui/List';
 import { Icon } from '@/components/m3';
 import { useNow } from '@/hooks/useNow';
+import { LocationError } from '@/lib/location';
 import { useI18n, type TKey } from '@/i18n';
 import { BusError, departureTime, useDepartures, useLiveScreen, type Departure } from '@/lib/bus';
 import { fmtTime } from '@/lib/dates';
@@ -37,6 +38,7 @@ function Wait({ d, now }: { d: Departure; now: number }) {
 }
 
 export function busErrorText(e: unknown, t: (k: TKey) => string) {
+  if (e instanceof LocationError) return e.message;
   return t(e instanceof BusError ? (`bus.err.${e.code}` as TKey) : 'bus.err.server');
 }
 

@@ -4,7 +4,7 @@ import type { NewDiscussionRecipient } from 'pawnote';
 import { addDays, isoDay } from '@/lib/dates';
 import { useAccounts } from '@/store/accounts';
 import * as api from './api';
-import { getSession, withSession } from './session';
+import { getSession, isRateLimited, withSession } from './session';
 import type { HomeworkItem } from './types';
 
 export const queryClient = new QueryClient({
@@ -15,8 +15,10 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       gcTime: 1000 * 60 * 60 * 24 * 14,
-      staleTime: 1000 * 60 * 3,
-      retry: 1,
+      // PRONOTE limits how many requests it accepts: keep data 15 min before refetching on its own,
+      // and never retry a "slow down" (that's what makes it last) or a needed re-login
+      staleTime: 1000 * 60 * 15,
+      retry: (n, e: unknown) => n < 1 && !isRateLimited(e) && !(e instanceof Error && e.message === 'relogin'),
       networkMode: 'offlineFirst',
     },
     mutations: { networkMode: 'offlineFirst' },

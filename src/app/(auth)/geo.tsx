@@ -4,18 +4,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, CenteredLoader, EmptyState, IconButton, ListGroup, ListItem, Screen, TextField } from '@/components/m3';
-import { useI18n } from '@/i18n';
+import { Button, CenteredLoader, EmptyState, Icon, IconButton, ListGroup, ListItem, Screen, TextField } from '@/components/m3';
+import { tStatic, useI18n } from '@/i18n';
+import { locate, withTimeout } from '@/lib/location';
 import { nearbySchools } from '@/pronote/login';
 
 type School = { url: string; name: string; distance: number; postalCode: number };
 
 async function searchAt(latitude: number, longitude: number): Promise<School[]> {
-  const list = await nearbySchools(latitude, longitude);
+  const list = await withTimeout(nearbySchools(latitude, longitude), 20_000, tStatic('loc.serverTimeout'));
   const seen = new Set<string>();
   return list
     .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
     .sort((a, b) => a.distance - b.distance)
+    // around a city the API returns ~1000 schools: the closest ones are enough (and render fast)
+    .slice(0, 30)
     .map((s) => ({ url: s.url, name: s.name, distance: s.distance, postalCode: s.postalCode }));
 }
 
@@ -32,10 +35,9 @@ export default function GeoScreen() {
     retry: false,
     networkMode: 'always',
     queryFn: async () => {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) throw new Error(t('auth.geoDenied'));
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      return searchAt(pos.coords.latitude, pos.coords.longitude);
+      // schools don't move: a position from the last few days is fine
+      const pos = await locate({ maxAgeMs: 7 * 24 * 3600_000 });
+      return searchAt(pos.latitude, pos.longitude);
     },
   });
 
@@ -93,7 +95,7 @@ export default function GeoScreen() {
               title={s.name}
               subtitle={`${s.postalCode} · ${s.distance < 1000 ? `${Math.round(s.distance)} m` : `${(s.distance / 1000).toFixed(1)} km`}`}
               icon="school-outline"
-              trailing={<IconButton icon="chevron-right" />}
+              trailing={<Icon name="chevron-right" size={22} />}
               onPress={() => router.push({ pathname: '/(auth)/url', params: { kind, url: s.url } })}
             />
           ))}

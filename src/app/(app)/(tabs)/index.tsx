@@ -171,6 +171,16 @@ export default function Home() {
         </View>
       }>
       {next ? <NextCourse l={next} now={now} /> : null}
+      {account?.needsRelogin ? (
+        <NList>
+          <NItem onPress={() => router.push('/(auth)/method')} chevron leading={<Icon name="account-lock-outline" size={24} color={c.error} />}>
+            <NText heading="h4">{t('auth.error.relogin')}</NText>
+            <NText heading="p2" style={{ fontSize: 13 }}>
+              {t('auth.reloginWhy')}
+            </NText>
+          </NItem>
+        </NList>
+      ) : null}
       <FriendRequestsBanner />
       <HomeBus />
 

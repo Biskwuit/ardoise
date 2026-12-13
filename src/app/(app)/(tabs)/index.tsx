@@ -14,6 +14,7 @@ import { HomeBus } from '@/components/Bus';
 import { FriendRequestsBanner } from '@/components/Friends';
 import { useI18n } from '@/i18n';
 import { markSeen } from '@/lib/background';
+import { withPriority } from '@/lib/dayLayout';
 import { addDays, DAY, fmt, fmtTime, sameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { scheduleSummary } from '@/lib/notifications';
 import { useGrades, useHomeLinks, useHomework, useInstanceInfo, useMenus, useTimetable } from '@/pronote/queries';
@@ -131,7 +132,9 @@ export default function Home() {
     if (!next) return { date: today, lessons: todays, tomorrow: false };
     return { date: startOfDay(next.start), lessons: all.filter((l) => sameDay(l.start, next.start)), tomorrow: true };
   }, [tt.data, nextTT.data, showCanceled, today, now]);
-  const active = day.lessons.filter((l) => !l.canceled);
+  // a day-long outing replaces the classes it overlaps (as in PRONOTE)
+  const shown = withPriority(day.lessons);
+  const active = shown.filter((l) => !l.canceled);
   const next = active.find((l) => l.start <= now && l.end > now) ?? active.find((l) => l.start > now);
 
   const hwDays = useMemo(() => {
@@ -194,9 +197,9 @@ export default function Home() {
       <SectionBox style={{ paddingVertical: 6 }}>
         {tt.isLoading && !tt.data ? (
           <Loading label={t('common.loading')} />
-        ) : day.lessons.length ? (
-          day.lessons.map((l, i) => {
-            const prev = day.lessons[i - 1];
+        ) : shown.length ? (
+          shown.map((l, i) => {
+            const prev = shown[i - 1];
             return (
               <View key={l.id}>
                 {prev && l.start - prev.end > 30 * 60000 ? (

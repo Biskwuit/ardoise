@@ -13,6 +13,7 @@ import { fromTt, useFriendsAccount, useTtWho } from '@/lib/friends';
 import { useActiveAccount } from '@/store/accounts';
 import { addDays, fmt, fmtDay, fmtShort, fmtTime, fmtWeekday, sameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { useNow } from '@/hooks/useNow';
+import { lanes, withPriority } from '@/lib/dayLayout';
 import { useTimetable } from '@/pronote/queries';
 import type { LessonItem } from '@/pronote/types';
 import { useSettings } from '@/store/settings';
@@ -21,7 +22,7 @@ import { withAlpha } from '@/theme/colors';
 
 const BLUE = '#0065A8';
 
-function WeekBlock({ l, top, height, width, past, friend }: { l: LessonItem; top: number; height: number; width: number; past: boolean; friend?: string }) {
+function WeekBlock({ l, top, left = 0, height, width, past, friend }: { l: LessonItem; top: number; left?: number; height: number; width: number; past: boolean; friend?: string }) {
   const base = useSubjectColors(l.subject?.name ?? l.title, l.color);
   const s = past ? { ...base, main: PAST_GREY, container: withAlpha(PAST_GREY, 0.18), onContainer: base.onContainer } : base;
   const { c } = useTheme();
@@ -33,6 +34,7 @@ function WeekBlock({ l, top, height, width, past, friend }: { l: LessonItem; top
       style={{
         position: 'absolute',
         top,
+        left,
         height: height - 2,
         width: width - 3,
         padding: 4,
@@ -86,15 +88,29 @@ function WeekGrid({ week, lessons, now, friend }: { week: Date; lessons: LessonI
         {hours.map((h) => (
           <View key={h} style={{ position: 'absolute', left: 36, right: 0, top: (h * 60 - startMin) * pxPerMin, height: 1, backgroundColor: c.outlineVariant, opacity: 0.5 }} />
         ))}
-        {days.map((d) => (
-          <View key={d.toISOString()} style={{ width: colW }}>
-            {lessons
-              .filter((l) => sameDay(l.start, d))
-              .map((l) => (
-                <WeekBlock key={l.id} l={l} friend={friend} past={l.end <= now} top={(minutesOf(l.start) - startMin) * pxPerMin} height={(l.end - l.start) / 60000 * pxPerMin} width={colW} />
-              ))}
-          </View>
-        ))}
+        {days.map((d) => {
+          const rest = withPriority(lessons.filter((l) => sameDay(l.start, d)));
+          const lane = lanes(rest);
+          return (
+            <View key={d.toISOString()} style={{ width: colW }}>
+              {rest.map((l) => {
+                const { lane: i, of } = lane.get(l.id) ?? { lane: 0, of: 1 };
+                return (
+                  <WeekBlock
+                    key={l.id}
+                    l={l}
+                    friend={friend}
+                    past={l.end <= now}
+                    top={(minutesOf(l.start) - startMin) * pxPerMin}
+                    left={(colW / of) * i}
+                    height={((l.end - l.start) / 60000) * pxPerMin}
+                    width={colW / of}
+                  />
+                );
+              })}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -143,6 +159,8 @@ export default function Timetable() {
     [viewingFriend, friendLessons, q.data, showCanceled, week],
   );
   const dayLessons = lessons.filter((l) => sameDay(l.start, day));
+  // a day-long outing replaces the classes it overlaps (as in PRONOTE)
+  const dayShown = withPriority(dayLessons);
   const hasSaturday = lessons.some((l) => new Date(l.start).getDay() === 6);
   const days = [0, 1, 2, 3, 4, 5].map((i) => addDays(week, i)).filter((d, i) => i < 5 || hasSaturday);
 
@@ -251,8 +269,8 @@ export default function Timetable() {
             <EmptyState icon="sofa-outline" title={t('tt.empty')} />
           ) : (
             <View>
-              {dayLessons.map((l, i) => {
-                const prev = dayLessons[i - 1];
+              {dayShown.map((l, i) => {
+                const prev = dayShown[i - 1];
                 const gap = prev ? Math.round((l.start - prev.end) / 60000) : 0;
                 return (
                   <View key={l.id}>
@@ -262,7 +280,7 @@ export default function Timetable() {
                 );
               })}
               <NText heading="p2" style={{ textAlign: 'center', marginTop: 4, fontSize: 15, color: c.onSurfaceVariant }}>
-                {fmtTime(locale, dayLessons[0].start)} → {fmtTime(locale, dayLessons[dayLessons.length - 1].end)}
+                {fmtTime(locale, Math.min(...dayLessons.map((l) => l.start)))} → {fmtTime(locale, Math.max(...dayLessons.map((l) => l.end)))}
               </NText>
             </View>
           )}

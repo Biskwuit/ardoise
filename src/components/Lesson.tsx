@@ -51,10 +51,10 @@ function StatusPill({ l, color }: { l: LessonItem; color: string }) {
   const { t } = useI18n();
   const label = l.canceled ? l.status || t('tt.canceled') : l.status || (l.test ? t('tt.test') : l.exempted ? t('tt.exempted') : null);
   if (!label) return null;
-  const bg = l.canceled ? CANCEL_RED : withAlpha(color, 0.13);
+  const bg = withAlpha(l.canceled ? CANCEL_RED : color, 0.13);
   return (
     <View style={{ alignSelf: 'flex-start', marginTop: 10, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: bg }}>
-      <NText heading="b" style={{ fontSize: 15, color: l.canceled ? '#FFFFFF' : color }}>
+      <NText heading="b" style={{ fontSize: 15, color: l.canceled ? CANCEL_RED : color }}>
         {label}
       </NText>
     </View>
@@ -82,7 +82,7 @@ export function LessonCard({ l, past = false, friend }: { l: LessonItem; compact
         android_ripple={{ color: withAlpha(c.onSurface, 0.1), foreground: true }}
         style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: dark ? '#111111' : '#FFFFFF', elevation: 1 }}>
         <View style={{ flex: 1, flexDirection: 'row', backgroundColor: withAlpha(color, 0.07) }}>
-          <View style={{ width: 4, backgroundColor: l.canceled ? CANCEL_RED : color }} />
+          <View style={{ width: 4, backgroundColor: color }} />
           <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 10, gap: 1 }}>
             <View style={{ opacity: l.canceled || l.exempted ? 0.5 : 1 }}>
             <NText heading="subtitle1" style={{ fontSize: 14, opacity: 0.4, marginBottom: 2 }}>
@@ -125,7 +125,7 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
           {fmtTime(locale, l.end)}
         </NText>
       </View>
-      <View style={{ width: 5, borderRadius: 8, backgroundColor: l.canceled ? CANCEL_RED : color }} />
+      <View style={{ width: 5, borderRadius: 8, backgroundColor: color }} />
       <View style={{ flex: 1 }}>
         <View style={{ opacity: l.canceled ? 0.5 : 1 }}>
         <NText heading="h4" style={{ marginBottom: 8, textDecorationLine: l.canceled ? 'line-through' : 'none' }} numberOfLines={1}>
@@ -141,8 +141,8 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
         </NText>
         </View>
         {l.status || l.canceled ? (
-          <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: l.canceled ? CANCEL_RED : withAlpha(color, 0.13) }}>
-            <NText heading="b" style={{ fontSize: 15, color: l.canceled ? '#FFFFFF' : color }}>
+          <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: withAlpha(l.canceled ? CANCEL_RED : color, 0.13) }}>
+            <NText heading="b" style={{ fontSize: 15, color: l.canceled ? CANCEL_RED : color }}>
               {l.status || t('tt.canceled')}
             </NText>
           </View>

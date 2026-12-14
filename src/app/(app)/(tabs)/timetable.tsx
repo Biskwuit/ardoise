@@ -25,6 +25,7 @@ const BLUE = '#0065A8';
 function WeekBlock({ l, top, left = 0, height, width, past, friend }: { l: LessonItem; top: number; left?: number; height: number; width: number; past: boolean; friend?: string }) {
   const base = useSubjectColors(l.subject?.name ?? l.title, l.color);
   const s = past ? { ...base, main: PAST_GREY, container: withAlpha(PAST_GREY, 0.18), onContainer: base.onContainer } : base;
+  const { c } = useTheme();
   const { t } = useI18n();
   return (
     <MorphPressable
@@ -38,17 +39,17 @@ function WeekBlock({ l, top, left = 0, height, width, past, friend }: { l: Lesso
         height: height - 2,
         width: width - 3,
         padding: 4,
-        backgroundColor: l.canceled ? CANCEL_RED : s.container,
+        backgroundColor: l.canceled ? c.surfaceContainerHighest : s.container,
         borderLeftWidth: 3,
-        borderLeftColor: l.canceled ? '#B30000' : s.main,
+        borderLeftColor: l.canceled ? CANCEL_RED : s.main,
       }}>
       {l.canceled ? (
         <>
-          <Text variant="labelSmall" numberOfLines={2} style={{ fontWeight: '700', color: '#FFFFFF' }}>
+          <Text variant="labelSmall" numberOfLines={2} style={{ fontWeight: '700', color: CANCEL_RED }}>
             {l.status || t('tt.canceled')}
           </Text>
           {height > 40 ? (
-            <Text variant="labelSmall" numberOfLines={Math.max(1, Math.floor(height / 16) - 3)} style={{ textDecorationLine: 'line-through', color: '#FFFFFF', opacity: 0.85 }}>
+            <Text variant="labelSmall" numberOfLines={Math.max(1, Math.floor(height / 16) - 3)} color="onSurfaceVariant" style={{ textDecorationLine: 'line-through', opacity: 0.7 }}>
               {s.emoji} {l.subject ? s.name : l.title}
             </Text>
           ) : null}

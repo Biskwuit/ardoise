@@ -77,14 +77,15 @@ export function LessonCard({ l, past = false, friend }: { l: LessonItem; compact
       <Pressable
         onPress={() => openLesson(l, friend)}
         android_ripple={{ color: withAlpha(c.onSurface, 0.1), foreground: true }}
-        style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: dark ? '#111111' : '#FFFFFF', elevation: 1, opacity: l.canceled || l.exempted ? 0.5 : 1 }}>
+        style={{ flex: 1, borderRadius: 10, overflow: 'hidden', backgroundColor: dark ? '#111111' : '#FFFFFF', elevation: 1 }}>
         <View style={{ flex: 1, flexDirection: 'row', backgroundColor: withAlpha(color, 0.07) }}>
-          <View style={{ width: 4, backgroundColor: color }} />
+          <View style={{ width: 4, backgroundColor: l.canceled ? '#B42828' : color }} />
           <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 10, gap: 1 }}>
+            <View style={{ opacity: l.canceled || l.exempted ? 0.5 : 1 }}>
             <NText heading="subtitle1" style={{ fontSize: 14, opacity: 0.4, marginBottom: 2 }}>
               {duration(l.end - l.start)}
             </NText>
-            <NText heading="h4" style={{ fontSize: 17, marginBottom: 10 }} numberOfLines={2}>
+            <NText heading="h4" style={{ fontSize: 17, marginBottom: 10, textDecorationLine: l.canceled ? 'line-through' : 'none' }} numberOfLines={2}>
               {l.subject ? s.name : l.title}
             </NText>
             <NText heading="b" style={{ fontSize: 14.5 }} numberOfLines={1}>
@@ -93,6 +94,7 @@ export function LessonCard({ l, past = false, friend }: { l: LessonItem; compact
             <NText heading="p2" style={{ fontSize: 14.5, opacity: 0.5 }} numberOfLines={1}>
               {l.teachers.join(', ') || t('tt.noTeacher')}
             </NText>
+            </View>
             <StatusPill l={l} color={color} />
           </View>
         </View>
@@ -111,7 +113,7 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
     <Pressable
       onPress={() => openLesson(l)}
       android_ripple={{ color: withAlpha(c.onSurface, 0.08) }}
-      style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10, opacity: l.canceled ? 0.5 : 1 }}>
+      style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
       <View style={{ width: 50, justifyContent: 'space-between' }}>
         <NText heading="b" style={{ textAlign: 'right' }}>
           {fmtTime(locale, l.start)}
@@ -120,8 +122,9 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
           {fmtTime(locale, l.end)}
         </NText>
       </View>
-      <View style={{ width: 5, borderRadius: 8, backgroundColor: color }} />
+      <View style={{ width: 5, borderRadius: 8, backgroundColor: l.canceled ? '#B42828' : color }} />
       <View style={{ flex: 1 }}>
+        <View style={{ opacity: l.canceled ? 0.5 : 1 }}>
         <NText heading="h4" style={{ marginBottom: 8, textDecorationLine: l.canceled ? 'line-through' : 'none' }} numberOfLines={1}>
           {l.subject ? s.name : l.title}
         </NText>
@@ -133,9 +136,10 @@ export function DayLessonRow({ l, past = false }: { l: LessonItem; past?: boolea
         <NText heading="p" style={{ fontFamily: 'Fixel-Medium' }} numberOfLines={1}>
           {l.rooms.join(', ') || t('tt.noRoom')}
         </NText>
+        </View>
         {l.status || l.canceled ? (
-          <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: withAlpha(l.canceled ? '#B42828' : color, 0.13) }}>
-            <NText heading="b" style={{ fontSize: 15, color: l.canceled ? '#B42828' : color }}>
+          <View style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: l.canceled ? '#B42828' : withAlpha(color, 0.13) }}>
+            <NText heading="b" style={{ fontSize: 15, color: l.canceled ? '#FFFFFF' : color }}>
               {l.status || t('tt.canceled')}
             </NText>
           </View>

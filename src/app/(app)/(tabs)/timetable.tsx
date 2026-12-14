@@ -26,6 +26,7 @@ function WeekBlock({ l, top, left = 0, height, width, past, friend }: { l: Lesso
   const base = useSubjectColors(l.subject?.name ?? l.title, l.color);
   const s = past ? { ...base, main: PAST_GREY, container: withAlpha(PAST_GREY, 0.18), onContainer: base.onContainer } : base;
   const { c } = useTheme();
+  const { t } = useI18n();
   return (
     <MorphPressable
       onPress={() => openLesson(l, friend)}
@@ -38,18 +39,33 @@ function WeekBlock({ l, top, left = 0, height, width, past, friend }: { l: Lesso
         height: height - 2,
         width: width - 3,
         padding: 4,
-        backgroundColor: l.canceled ? c.surfaceContainerHighest : s.container,
+        backgroundColor: l.canceled ? withAlpha(c.error, 0.14) : s.container,
         borderLeftWidth: 3,
         borderLeftColor: l.canceled ? c.error : s.main,
       }}>
-      <Text variant="labelSmall" color={l.canceled ? 'onSurfaceVariant' : s.onContainer} numberOfLines={Math.max(1, Math.floor(height / 16) - 1)} style={l.canceled ? { textDecorationLine: 'line-through' } : null}>
-        {s.emoji} {l.subject ? s.name : l.title}
-      </Text>
-      {height > 44 ? (
-        <Text variant="labelSmall" color={l.canceled ? 'onSurfaceVariant' : s.onContainer} numberOfLines={1} style={{ opacity: 0.8 }}>
-          {l.rooms.join(', ')}
-        </Text>
-      ) : null}
+      {l.canceled ? (
+        <>
+          <Text variant="labelSmall" color="error" numberOfLines={2} style={{ fontWeight: '700' }}>
+            {l.status || t('tt.canceled')}
+          </Text>
+          {height > 40 ? (
+            <Text variant="labelSmall" color="onSurfaceVariant" numberOfLines={Math.max(1, Math.floor(height / 16) - 3)} style={{ textDecorationLine: 'line-through', opacity: 0.7 }}>
+              {s.emoji} {l.subject ? s.name : l.title}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Text variant="labelSmall" color={s.onContainer} numberOfLines={Math.max(1, Math.floor(height / 16) - 1)}>
+            {s.emoji} {l.subject ? s.name : l.title}
+          </Text>
+          {height > 44 ? (
+            <Text variant="labelSmall" color={s.onContainer} numberOfLines={1} style={{ opacity: 0.8 }}>
+              {l.rooms.join(', ')}
+            </Text>
+          ) : null}
+        </>
+      )}
     </MorphPressable>
   );
 }
